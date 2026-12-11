@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Students Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #faf6ec; --paper-line: #e4dcc8; --ink: #262019; --ink-soft: #6b6152;
+    --accent: #2f6f63; --accent-soft: #e4efec; --present: #2f6f63; --late: #b3862c;
+    --absent: #ab4c3a; --excused: #7a7264; --card: #ffffff; --shadow: rgba(38, 32, 25, 0.08);
+    --danger: #ab4c3a; --focus: #2f6f63;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #17181a; --paper-line: #2c2d2f; --ink: #ece7de; --ink-soft: #a49f92;
+      --accent: #6ab5a3; --accent-soft: #1e2b28; --present: #6ab5a3; --late: #d1a54a;
+      --absent: #d3796a; --excused: #948c7c; --card: #1f2022; --shadow: rgba(0,0,0,0.35);
+      --danger: #d3796a; --focus: #6ab5a3;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #17181a; --paper-line: #2c2d2f; --ink: #ece7de; --ink-soft: #a49f92;
+    --accent: #6ab5a3; --accent-soft: #1e2b28; --present: #6ab5a3; --late: #d1a54a;
+    --absent: #d3796a; --excused: #948c7c; --card: #1f2022; --shadow: rgba(0,0,0,0.35);
+    --danger: #d3796a; --focus: #6ab5a3;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); color: var(--ink); font-family: "Inter", system-ui, sans-serif; min-height: 100%; }
+  body { display: flex; min-height: 100vh; }
+  h1, h2, h3 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; margin: 0 0 4px 0; }
+  button { font-family: inherit; cursor: pointer; }
+  input, select { font-family: inherit; }
+  code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  ::selection { background: var(--accent-soft); }
+
+  .sidebar { width: 220px; flex-shrink: 0; border-right: 1px solid var(--paper-line); padding: 28px 18px; display: flex; flex-direction: column; gap: 28px; }
+  .brand { display: flex; align-items: baseline; gap: 8px; }
+  .brand-mark { width: 10px; height: 10px; border-radius: 2px; background: var(--accent); display: inline-block; transform: translateY(-1px); }
+  .brand h1 { font-size: 20px; }
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 6px; border: none; background: transparent; color: var(--ink-soft); font-size: 14.5px; font-weight: 500; text-align: left; }
+  .nav-item:hover { background: var(--accent-soft); color: var(--ink); }
+  .nav-item.active { background: var(--accent-soft); color: var(--accent); }
+  .nav-item .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+  .sidebar-foot { margin-top: auto; font-size: 12px; color: var(--ink-soft); line-height: 1.5; border-top: 1px solid var(--paper-line); padding-top: 14px; }
+
+  .main { flex: 1; min-width: 0; padding: 32px 40px 60px; max-width: 1020px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; flex-wrap: wrap; gap: 14px; }
+  .page-head p { margin: 4px 0 0; color: var(--ink-soft); font-size: 14px; max-width: 46ch; }
+
+  .btn { background: var(--accent); color: var(--card); border: none; padding: 9px 16px; border-radius: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:focus-visible, .nav-item:focus-visible, input:focus-visible, select:focus-visible, .status-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--paper-line); }
+  .btn.danger { background: var(--danger); }
+  .btn.small { padding: 6px 11px; font-size: 12.5px; }
+
+  input[type=text], input[type=date], select { background: var(--card); border: 1px solid var(--paper-line); color: var(--ink); padding: 9px 11px; border-radius: 6px; font-size: 14px; }
+  .field-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .card { background: var(--card); border: 1px solid var(--paper-line); border-radius: 10px; box-shadow: 0 1px 3px var(--shadow); }
+  .hint { padding: 12px 16px; margin-bottom: 14px; font-size: 13.5px; color: var(--ink-soft); line-height: 1.6; }
+
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .filter-bar label { font-size: 12.5px; color: var(--ink-soft); }
+
+  .ledger { width: 100%; border-collapse: collapse; }
+  .ledger th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-soft); padding: 12px 16px; border-bottom: 1px solid var(--paper-line); }
+  .ledger td { padding: 12px 16px; border-bottom: 1px solid var(--paper-line); font-size: 14.5px; vertical-align: middle; }
+  .ledger tr:last-child td { border-bottom: none; }
+  .ledger tr:hover td { background: var(--accent-soft); }
+  .student-name { font-weight: 500; }
+  .muted { color: var(--ink-soft); }
+  .class-tag { font-size: 11.5px; color: var(--ink-soft); background: var(--accent-soft); padding: 2px 8px; border-radius: 20px; display: inline-block; }
+
+  .empty { padding: 48px 20px; text-align: center; color: var(--ink-soft); }
+  .empty h3 { color: var(--ink); font-size: 17px; margin-bottom: 6px; }
+  .empty p { margin: 0 0 16px; font-size: 14px; }
+
+  .status-group { display: flex; gap: 6px; }
+  .status-btn { border: 1px solid var(--paper-line); background: var(--card); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; padding: 6px 10px; border-radius: 5px; }
+  .status-btn[data-status="present"].active { background: var(--present); color: #fff; border-color: var(--present); }
+  .status-btn[data-status="late"].active { background: var(--late); color: #fff; border-color: var(--late); }
+  .status-btn[data-status="absent"].active { background: var(--absent); color: #fff; border-color: var(--absent); }
+  .status-btn[data-status="excused"].active { background: var(--excused); color: #fff; border-color: var(--excused); }
+
+  .pill { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 20px; color: #fff; }
+  .pill.present { background: var(--present); }
+  .pill.pending { background: var(--paper-line); color: var(--ink-soft); }
+
+  .check { width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid var(--paper-line); background: var(--card); display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; }
+  .check.on { background: var(--accent); border-color: var(--accent); }
+
+  .stat-row { display: flex; gap: 14px; margin-bottom: 22px; flex-wrap: wrap; }
+  .stat { background: var(--card); border: 1px solid var(--paper-line); border-radius: 10px; padding: 14px 18px; min-width: 130px; }
+  .stat .num { font-family: "Source Serif 4", serif; font-size: 26px; font-weight: 600; }
+  .stat .lab { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+
+  .assign-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 22px; }
+  .assign-item { background: var(--card); border: 1px solid var(--paper-line); border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .assign-item.active { border-color: var(--accent); background: var(--accent-soft); }
+  .assign-item .t { font-weight: 500; }
+  .assign-item .d { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; }
+
+  .class-chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .class-chip { background: var(--card); border: 1px solid var(--paper-line); border-radius: 20px; padding: 7px 8px 7px 14px; display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+  .class-chip.all.active, .class-chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  .delete-x { background: transparent; border: none; color: var(--ink-soft); font-size: 15px; padding: 4px 8px; border-radius: 4px; line-height: 1; }
+  .delete-x:hover { color: var(--danger); background: var(--accent-soft); }
+  .edit-link { background: transparent; border: none; color: var(--accent); font-size: 13px; font-weight: 600; padding: 4px 8px; border-radius: 4px; }
+  .edit-link:hover { background: var(--accent-soft); }
+
+  .bar-wrap { background: var(--paper-line); border-radius: 20px; height: 7px; width: 90px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); }
+
+  .send-box { padding: 16px 18px; margin-bottom: 22px; }
+  .send-box h3 { font-size: 16px; margin-bottom: 10px; }
+  .send-box .field-row input { flex: 1; min-width: 180px; }
+  .send-box .field-row + .field-row { margin-top: 10px; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  .modal { background: var(--card); border-radius: 12px; padding: 24px; width: 100%; max-width: 400px; box-shadow: 0 8px 30px var(--shadow); }
+  .modal h3 { margin-bottom: 14px; }
+  .modal .field-row { flex-direction: column; align-items: stretch; margin-bottom: 12px; }
+  .modal label { font-size: 12.5px; color: var(--ink-soft); margin-bottom: 5px; display: block; }
+  .modal-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+  .modal-actions .right { display: flex; gap: 8px; }
+
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 8px; font-size: 13.5px; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 60; }
+  .toast.show { opacity: 1; }
+  .overflow-x { overflow-x: auto; }
+
+  .print-only { display: none; }
+
+  @media print {
+    .sidebar, .no-print, .page-head p, .toast { display: none !important; }
+    body { display: block; background: #fff; color: #000; }
+    .main { padding: 0; max-width: none; }
+    .print-only { display: block; margin-bottom: 14px; color: #000; font-size: 14px; line-height: 1.6; }
+    .card, .stat { box-shadow: none; }
+  }
+
+  @media (max-width: 760px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; flex-direction: row; align-items: center; padding: 14px 16px; gap: 14px; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--paper-line); }
+    .sidebar-foot { display: none; }
+    .nav { flex-direction: row; }
+    .brand h1 { font-size: 17px; }
+    .main { padding: 22px 18px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="brand"><span class="brand-mark"></span><h1>Rollbook</h1></div>
+  <nav class="nav">
+    <button class="nav-item active" data-view="attendance"><span class="dot"></span>Attendance</button>
+    <button class="nav-item" data-view="homework"><span class="dot"></span>Homework</button>
+    <button class="nav-item" data-view="students"><span class="dot"></span>Students</button>
+    <button class="nav-item" data-view="classes"><span class="dot"></span>Classes</button>
+    <button class="nav-item" data-view="reports"><span class="dot"></span>Reports</button>
+  </nav>
+  <div class="sidebar-foot">Attendance and homework are saved in this browser.</div>
+</div>
+
+<div class="main">
+
+  <section class="view active" id="view-attendance">
+    <div class="page-head">
+      <div><h2>Attendance</h2><p>Mark each student present, late, absent or excused for the selected day.</p></div>
+      <div class="field-row">
+        <input type="date" id="attendance-date">
+        <button class="btn ghost small" id="mark-all-present">Mark all present</button>
+      </div>
+    </div>
+    <div class="filter-bar"><label>Class:</label><div id="attendance-class-chips" class="class-chip-list" style="margin-bottom:0;"></div></div>
+    <div class="card overflow-x" id="attendance-wrap"></div>
+  </section>
+
+  <section class="view" id="view-homework">
+    <div class="page-head">
+      <div><h2>Homework</h2><p>Add an assignment with a subject and class, then check off who has turned it in.</p></div>
+      <button class="btn" id="new-assignment-btn">New assignment</button>
+    </div>
+    <div class="filter-bar"><label>Class:</label><div id="homework-class-chips" class="class-chip-list" style="margin-bottom:0;"></div></div>
+    <div class="assign-list" id="assign-list"></div>
+    <div class="card overflow-x" id="homework-wrap"></div>
+  </section>
+
+  <section class="view" id="view-students">
+    <div class="page-head">
+      <div><h2>Students</h2><p>Your roster, organized by class or level.</p></div>
+    </div>
+    <div class="card hint">To add, rename or remove students, edit <code>CLASS_LIST</code> near the top of <code>index.html</code>, save, and refresh. Every teacher then sees the same list.</div>
+    <div class="filter-bar"><label>Class:</label><div id="students-class-chips" class="class-chip-list" style="margin-bottom:0;"></div></div>
+    <div class="card overflow-x" id="students-wrap"></div>
+  </section>
+
+  <section class="view" id="view-classes">
+    <div class="page-head">
+      <div><h2>Classes</h2><p>The classes, grades or levels you teach.</p></div>
+    </div>
+    <div class="card hint">To add or rename classes, edit <code>CLASS_LIST</code> near the top of <code>index.html</code>, save, and refresh.</div>
+    <div class="card overflow-x" id="classes-wrap"></div>
+  </section>
+
+  <section class="view" id="view-reports">
+    <div class="page-head">
+      <div><h2>Reports</h2><p>Attendance and homework for each student. Pick a class, then send the report.</p></div>
+    </div>
+    <div class="filter-bar no-print"><label>Class:</label><div id="reports-class-chips" class="class-chip-list" style="margin-bottom:0;"></div></div>
+
+    <div class="card send-box no-print">
+      <h3>Send report</h3>
+      <div class="field-row">
+        <input type="text" id="report-teacher" placeholder="Your name (shown on the report)">
+        <input type="text" id="report-email" placeholder="Send to (email address)" inputmode="email">
+      </div>
+      <div class="field-row">
+        <button class="btn small" id="report-email-btn">Email report</button>
+        <button class="btn ghost small" id="report-copy-btn">Copy report</button>
+        <button class="btn ghost small" id="report-csv-btn">Download CSV</button>
+        <button class="btn ghost small" id="report-print-btn">Print / Save PDF</button>
+      </div>
+    </div>
+
+    <div class="print-only" id="print-meta"></div>
+    <div class="stat-row" id="report-stats"></div>
+    <div class="card overflow-x" id="reports-wrap"></div>
+  </section>
+
+</div>
+
+<div id="modal-root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // =====================================================================
+  // EDIT HERE: your classes and students.
+  // This is the only place to change them. Save the file and refresh the
+  // page and the new names show up right away.
+  //
+  // - class:    the class name, for example "Level 1"
+  // - students: the student names in that class
+  // To add a class, copy one { class: ..., students: [...] }, line and
+  // paste it below. Keep the commas and the quotes.
+  //
+  // SUBJECTS is the list shown in the Subject dropdown for homework.
+  // =====================================================================
+  const CLASS_LIST = [
+    { class: "Level 1", students: ["Ly ChayChhoin", "Oeun Povvorleak", "Pov Sokchen", "Theng Mengly", "Rath Rathap", "Sreang Seavfong", "Rath Sovanchannaka", "Im Rochaknea", "Ngoun Panhaputhisac", "Nara Hengly", "Sok Sambath", "Sok Dalis"] },
+    { class: "Level 2", students: ["Lay Monichenda","Pov Sonita","Keo Vinso Uttara","Chhunta Rathanak Condo","Ya Pichmonika","Lim Puthireach","Lar Sivhuoy","Chan Sophayamekh","Sorn Vireak Panhatepy","Nara Henglay","Chhouk Chenglong","Ork Oudom","Ork Niseth"] },
+    { class: "Level 3", students: ["Lay Phearadavid","Sopheak Rattanak","Sopheak Tithdana","Phal Sovann","Hong Sothinal","Theng Julinh","Lar Sovanhannah"] },
+  ];
+
+  const SUBJECTS = ["Math", "English", "Moral", "Science", "ICT", "Chinese"];
+  // =====================================================================
+
+  // ---------- Tiny localStorage data layer (attendance and homework) ----------
+  const KEYS = {
+    attendance: "rollbook_attendance",
+    homework: "rollbook_homework",
+    hwStatus: "rollbook_hwstatus",
+    prefs: "rollbook_report_prefs",
+  };
+  function load(key) { try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) { return []; } }
+  function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
+
+  const STATUS_LABELS = { present: "Present", late: "Late", absent: "Absent", excused: "Excused" };
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+
+  // ---------- Build classes and students from CLASS_LIST ----------
+  // IDs come from the class and student names, so attendance stays linked
+  // to the right student every time the page loads.
+  const usedIds = {};
+  function uniqueId(base) {
+    usedIds[base] = (usedIds[base] || 0) + 1;
+    return usedIds[base] === 1 ? base : base + "#" + usedIds[base];
+  }
+
+  let classes = [];   // [{id, name}]
+  let students = [];  // [{id, name, classId}]
+  CLASS_LIST.forEach(g => {
+    const cname = String(g.class).trim();
+    if (!cname) return;
+    const cid = uniqueId("c|" + cname);
+    classes.push({ id: cid, name: cname });
+    (g.students || []).forEach(n => {
+      const name = String(n).trim();
+      if (!name) return;
+      students.push({ id: uniqueId("s|" + cname + "|" + name), name: name, classId: cid });
+    });
+  });
+  students.sort((a, b) => a.name.localeCompare(b.name));
+
+  let attendance = load(KEYS.attendance);   // [{id, studentId, date, status}]
+  let assignments = load(KEYS.homework);    // [{id, title, subject, classId, dueDate, createdAt}]
+  let hwStatus = load(KEYS.hwStatus);       // [{id, assignmentId, studentId, submitted}]
+
+  // ---------- One-time move of data saved by older versions ----------
+  (function migrateOld() {
+    const oldClasses = load("rollbook_classes");
+    const oldStudents = load("rollbook_students");
+    if (oldClasses.length || oldStudents.length) {
+      const classMap = {};
+      oldClasses.forEach(oc => {
+        const nc = classes.find(c => c.name === oc.name);
+        if (nc) classMap[oc.id] = nc.id;
+      });
+      const studentMap = {};
+      oldStudents.forEach(os => {
+        const ns = students.find(s => s.name === os.name && s.classId === classMap[os.classId]);
+        if (ns) studentMap[os.id] = ns.id;
+      });
+      attendance = attendance.map(a => studentMap[a.studentId] ? Object.assign({}, a, { studentId: studentMap[a.studentId] }) : a);
+      hwStatus = hwStatus.map(h => studentMap[h.studentId] ? Object.assign({}, h, { studentId: studentMap[h.studentId] }) : h);
+      assignments = assignments.map(a => (a.classId && classMap[a.classId]) ? Object.assign({}, a, { classId: classMap[a.classId] }) : a);
+      save(KEYS.attendance, attendance);
+      save(KEYS.homework, assignments);
+      save(KEYS.hwStatus, hwStatus);
+    }
+    try {
+      localStorage.removeItem("rollbook_classes");
+      localStorage.removeItem("rollbook_students");
+      localStorage.removeItem("rollbook_seed_version");
+    } catch (e) {}
+  })();
+
+  let activeAssignmentId = assignments.length ? assignments[0].id : null;
+
+  const filters = { attendance: "all", homework: "all", students: "all", reports: "all" };
+
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast._h); toast._h = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+  function fmtDate(d) { const dt = new Date(d + "T00:00:00"); if (isNaN(dt)) return d; return dt.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); }
+  function uid(prefix) { return prefix + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function classNameFor(id) { const c = classes.find(c => c.id === id); return c ? c.name : null; }
+
+  // ---------- Navigation ----------
+  document.querySelectorAll(".nav-item").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("view-" + btn.dataset.view).classList.add("active");
+      if (btn.dataset.view === "reports") renderReports();
+    });
+  });
+
+  // ---------- Class filter chip bars ----------
+  function renderClassChips(containerId, filterKey, onChange) {
+    const wrap = document.getElementById(containerId);
+    let html = `<button class="class-chip all ${filters[filterKey] === "all" ? "active" : ""}" data-chip="all">All classes</button>`;
+    html += classes.map(c => `<button class="class-chip ${filters[filterKey] === c.id ? "active" : ""}" data-chip="${esc(c.id)}">${esc(c.name)}</button>`).join("");
+    if (!classes.length) html += `<span class="muted" style="font-size:13px;">No classes yet. Add them to CLASS_LIST in index.html.</span>`;
+    wrap.innerHTML = html;
+    wrap.querySelectorAll("[data-chip]").forEach(b => {
+      b.addEventListener("click", () => { filters[filterKey] = b.dataset.chip; onChange(); renderAllClassChips(); });
+    });
+  }
+
+  function studentsInFilter(filterKey) {
+    const f = filters[filterKey];
+    return f === "all" ? students : students.filter(s => s.classId === f);
+  }
+
+  function renderAllClassChips() {
+    renderClassChips("attendance-class-chips", "attendance", renderAttendance);
+    renderClassChips("homework-class-chips", "homework", () => { renderAssignList(); renderHomeworkBody(); });
+    renderClassChips("students-class-chips", "students", renderStudents);
+    renderClassChips("reports-class-chips", "reports", renderReports);
+  }
+
+  // ---------- Classes (read only, from CLASS_LIST) ----------
+  function renderClasses() {
+    const wrap = document.getElementById("classes-wrap");
+    if (!classes.length) {
+      wrap.innerHTML = '<div class="empty"><h3>No classes yet</h3><p>Add a class, for example "Level 1", to CLASS_LIST in index.html.</p></div>';
+      return;
+    }
+    const rows = classes.map(c => {
+      const count = students.filter(s => s.classId === c.id).length;
+      return `<tr><td class="student-name">${esc(c.name)}</td><td class="muted">${count} student${count === 1 ? "" : "s"}</td></tr>`;
+    }).join("");
+    wrap.innerHTML = `<table class="ledger"><thead><tr><th>Class</th><th>Students</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  // ---------- Students (read only, from CLASS_LIST) ----------
+  function renderStudents() {
+    const wrap = document.getElementById("students-wrap");
+    const list = studentsInFilter("students");
+    if (!list.length) {
+      wrap.innerHTML = students.length
+        ? '<div class="empty"><h3>No students in this class</h3><p>Try "All classes".</p></div>'
+        : '<div class="empty"><h3>No students yet</h3><p>Add student names to CLASS_LIST in index.html.</p></div>';
+      return;
+    }
+    const rows = list.map(s => {
+      const cname = classNameFor(s.classId);
+      return `<tr><td class="student-name">${esc(s.name)}</td><td>${cname ? `<span class="class-tag">${esc(cname)}</span>` : '<span class="muted">Unassigned</span>'}</td></tr>`;
+    }).join("");
+    wrap.innerHTML = `<table class="ledger"><thead><tr><th>Name</th><th>Class</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function classOptionsHtml(selectedId) {
+    let html = `<option value="" ${!selectedId ? "selected" : ""}>No class</option>`;
+    html += classes.map(c => `<option value="${esc(c.id)}" ${selectedId === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+    return html;
+  }
+
+  function subjectOptionsHtml(selected) {
+    const list = SUBJECTS.slice();
+    if (selected && list.indexOf(selected) === -1) list.push(selected);
+    let html = `<option value="" ${!selected ? "selected" : ""}>Choose subject</option>`;
+    html += list.map(s => `<option value="${esc(s)}" ${selected === s ? "selected" : ""}>${esc(s)}</option>`).join("");
+    return html;
+  }
+
+  function closeModal() { document.getElementById("modal-root").innerHTML = ""; }
+
+  // ---------- Attendance ----------
+  const dateInput = document.getElementById("attendance-date");
+  dateInput.value = todayStr();
+  dateInput.addEventListener("change", renderAttendance);
+  document.getElementById("mark-all-present").addEventListener("click", markAllPresent);
+
+  function attendanceFor(date, studentId) { return attendance.find(a => a.date === date && a.studentId === studentId); }
+
+  function renderAttendance() {
+    const wrap = document.getElementById("attendance-wrap");
+    const list = studentsInFilter("attendance");
+    if (!list.length) {
+      wrap.innerHTML = students.length
+        ? '<div class="empty"><h3>No students in this class</h3><p>Try "All classes" above.</p></div>'
+        : '<div class="empty"><h3>No students yet</h3><p>Add student names to CLASS_LIST in index.html.</p></div>';
+      return;
+    }
+    const date = dateInput.value || todayStr();
+    const rows = list.map(s => {
+      const rec = attendanceFor(date, s.id);
+      const status = rec ? rec.status : null;
+      const btns = ["present", "late", "absent", "excused"].map(st =>
+        `<button class="status-btn ${status === st ? "active" : ""}" data-status="${st}" data-student="${esc(s.id)}">${STATUS_LABELS[st]}</button>`
+      ).join("");
+      return `<tr><td class="student-name">${esc(s.name)}</td><td><div class="status-group">${btns}</div></td></tr>`;
+    }).join("");
+    wrap.innerHTML = `<table class="ledger"><thead><tr><th>Name</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`;
+    wrap.querySelectorAll(".status-btn").forEach(b => b.addEventListener("click", () => setAttendance(b.dataset.student, b.dataset.status)));
+  }
+
+  function setAttendance(studentId, status) {
+    const date = dateInput.value || todayStr();
+    const existing = attendanceFor(date, studentId);
+    if (existing && existing.status === status) attendance = attendance.filter(a => a !== existing);
+    else if (existing) existing.status = status;
+    else attendance.push({ id: uid("att"), studentId, date, status });
+    save(KEYS.attendance, attendance);
+    renderAttendance();
+  }
+
+  function markAllPresent() {
+    const list = studentsInFilter("attendance");
+    if (!list.length) return;
+    const date = dateInput.value || todayStr();
+    list.forEach(s => {
+      const existing = attendanceFor(date, s.id);
+      if (existing) existing.status = "present";
+      else attendance.push({ id: uid("att"), studentId: s.id, date, status: "present" });
+    });
+    save(KEYS.attendance, attendance);
+    renderAttendance();
+    toast("Marked everyone present.");
+  }
+
+  // ---------- Homework ----------
+  document.getElementById("new-assignment-btn").addEventListener("click", () => openAssignmentModal(null));
+
+  function assignmentsInFilter() {
+    const f = filters.homework;
+    return f === "all" ? assignments : assignments.filter(a => a.classId === f);
+  }
+
+  function openAssignmentModal(assignmentId) {
+    const existing = assignmentId ? assignments.find(a => a.id === assignmentId) : null;
+    const defaultClass = existing ? existing.classId : (filters.homework !== "all" ? filters.homework : null);
+    const root = document.getElementById("modal-root");
+    root.innerHTML = `
+      <div class="modal-backdrop" id="modal-backdrop">
+        <div class="modal">
+          <h3>${existing ? "Edit assignment" : "New assignment"}</h3>
+          <div class="field-row"><label for="hw-subject">Subject</label><select id="hw-subject">${subjectOptionsHtml(existing ? existing.subject : "")}</select></div>
+          <div class="field-row"><label for="hw-title">Assignment</label><input type="text" id="hw-title" placeholder="e.g. Chapter 4 worksheet" value="${existing ? esc(existing.title) : ""}"></div>
+          <div class="field-row"><label for="hw-class">Class</label><select id="hw-class">${classOptionsHtml(defaultClass)}</select></div>
+          <div class="field-row"><label for="hw-due">Due date (optional)</label><input type="date" id="hw-due" value="${existing && existing.dueDate ? existing.dueDate : ""}"></div>
+          <div class="modal-actions">
+            <div>${existing ? '<button class="delete-x" id="hw-delete">Delete</button>' : ""}</div>
+            <div class="right">
+              <button class="btn ghost small" id="hw-cancel">Cancel</button>
+              <button class="btn small" id="hw-save">${existing ? "Save" : "Create"}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById("hw-title").focus();
+    document.getElementById("hw-cancel").addEventListener("click", closeModal);
+    document.getElementById("modal-backdrop").addEventListener("click", e => { if (e.target.id === "modal-backdrop") closeModal(); });
+    if (existing) document.getElementById("hw-delete").addEventListener("click", () => { closeModal(); deleteAssignment(existing.id); });
+    document.getElementById("hw-save").addEventListener("click", () => {
+      const title = document.getElementById("hw-title").value.trim();
+      const subject = document.getElementById("hw-subject").value;
+      const classId = document.getElementById("hw-class").value || null;
+      const due = document.getElementById("hw-due").value;
+      if (!title) return;
+      if (existing) {
+        existing.title = title; existing.subject = subject; existing.classId = classId; existing.dueDate = due || null;
+        toast("Assignment updated.");
+      } else {
+        const a = { id: uid("a"), title, subject, classId, dueDate: due || null, createdAt: Date.now() };
+        assignments.unshift(a);
+        activeAssignmentId = a.id;
+        toast("Assignment created.");
+      }
+      save(KEYS.homework, assignments);
+      closeModal();
+      renderAssignList(); renderHomeworkBody();
+    });
+  }
+
+  function renderAssignList() {
+    const wrap = document.getElementById("assign-list");
+    const list = assignmentsInFilter();
+    if (activeAssignmentId && !list.some(a => a.id === activeAssignmentId)) activeAssignmentId = list.length ? list[0].id : null;
+    if (!list.length) { wrap.innerHTML = ""; return; }
+    wrap.innerHTML = list.map(a => {
+      const cname = classNameFor(a.classId);
+      const meta = [a.subject, cname, a.dueDate ? "Due " + fmtDate(a.dueDate) : null].filter(Boolean).join(" · ");
+      return `
+        <div class="assign-item ${a.id === activeAssignmentId ? "active" : ""}" data-assign="${esc(a.id)}">
+          <div><div class="t">${esc(a.title)}</div><div class="d">${esc(meta) || "No details"}</div></div>
+          <div><button class="edit-link" data-edit-assign="${esc(a.id)}">Edit</button></div>
+        </div>
+      `;
+    }).join("");
+    wrap.querySelectorAll("[data-assign]").forEach(el => {
+      el.addEventListener("click", e => {
+        if (e.target.closest("[data-edit-assign]")) return;
+        activeAssignmentId = el.dataset.assign;
+        renderAssignList(); renderHomeworkBody();
+      });
+    });
+    wrap.querySelectorAll("[data-edit-assign]").forEach(b => {
+      b.addEventListener("click", e => { e.stopPropagation(); openAssignmentModal(b.dataset.editAssign); });
+    });
+  }
+
+  function deleteAssignment(id) {
+    assignments = assignments.filter(a => a.id !== id);
+    hwStatus = hwStatus.filter(h => h.assignmentId !== id);
+    save(KEYS.homework, assignments); save(KEYS.hwStatus, hwStatus);
+    if (activeAssignmentId === id) activeAssignmentId = null;
+    renderAssignList(); renderHomeworkBody();
+    toast("Assignment deleted.");
+  }
+
+  function hwFor(assignmentId, studentId) { return hwStatus.find(h => h.assignmentId === assignmentId && h.studentId === studentId); }
+  function isDone(assignmentId, studentId) { const r = hwFor(assignmentId, studentId); return !!(r && r.submitted); }
+
+  function renderHomeworkBody() {
+    const wrap = document.getElementById("homework-wrap");
+    const list = assignmentsInFilter();
+    if (!list.length) { wrap.innerHTML = '<div class="empty"><h3>No assignments yet</h3><p>Press "New assignment" above, then check off who turns it in.</p></div>'; return; }
+    if (!activeAssignmentId) { wrap.innerHTML = '<div class="empty"><h3>Select an assignment</h3><p>Choose one from the list above to see its submission checklist.</p></div>'; return; }
+    const assignment = assignments.find(a => a.id === activeAssignmentId);
+    const roster = assignment && assignment.classId ? students.filter(s => s.classId === assignment.classId) : students;
+    if (!roster.length) { wrap.innerHTML = '<div class="empty"><h3>No students for this assignment</h3><p>Add students to this class in CLASS_LIST in index.html.</p></div>'; return; }
+    const rows = roster.map(s => {
+      const on = isDone(activeAssignmentId, s.id);
+      return `
+        <tr>
+          <td class="student-name">${esc(s.name)}</td>
+          <td><span class="pill ${on ? "present" : "pending"}">${on ? "Turned in" : "Not yet"}</span></td>
+          <td style="text-align:right;"><span class="check ${on ? "on" : ""}" data-toggle-hw="${esc(s.id)}" role="button" tabindex="0">${on ? "✓" : ""}</span></td>
+        </tr>
+      `;
+    }).join("");
+    wrap.innerHTML = `<table class="ledger"><thead><tr><th>Name</th><th>Status</th><th style="text-align:right;">Toggle</th></tr></thead><tbody>${rows}</tbody></table>`;
+    wrap.querySelectorAll("[data-toggle-hw]").forEach(el => {
+      const fn = () => toggleHomework(el.dataset.toggleHw);
+      el.addEventListener("click", fn);
+      el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
+    });
+  }
+
+  function toggleHomework(studentId) {
+    if (!activeAssignmentId) return;
+    const rec = hwFor(activeAssignmentId, studentId);
+    if (rec) rec.submitted = !rec.submitted;
+    else hwStatus.push({ id: uid("hs"), assignmentId: activeAssignmentId, studentId, submitted: true });
+    save(KEYS.hwStatus, hwStatus);
+    renderHomeworkBody();
+  }
+
+  // ---------- Reports ----------
+  function reportData() {
+    const list = studentsInFilter("reports");
+    const scopeName = filters.reports === "all" ? "All classes" : (classNameFor(filters.reports) || "Class");
+    const scopeAssignments = filters.reports === "all" ? assignments : assignments.filter(a => a.classId === filters.reports);
+    const rows = list.map(s => {
+      const a = attendance.filter(x => x.studentId === s.id);
+      const present = a.filter(x => x.status === "present").length;
+      const late = a.filter(x => x.status === "late").length;
+      const absent = a.filter(x => x.status === "absent").length;
+      const excused = a.filter(x => x.status === "excused").length;
+      const attRate = a.length ? Math.round(((present + late) / a.length) * 100) : null;
+      const applicable = assignments.filter(x => !x.classId || x.classId === s.classId);
+      const hwDone = applicable.filter(x => isDone(x.id, s.id)).length;
+      const hwRate = applicable.length ? Math.round((hwDone / applicable.length) * 100) : null;
+      return {
+        s, className: classNameFor(s.classId) || "Unassigned",
+        present, late, absent, excused, total: a.length, attRate,
+        hwDone, hwTotal: applicable.length, hwRate,
+      };
+    });
+    return { list, rows, scopeName, scopeAssignments };
+  }
+
+  function renderReports() {
+    const statsWrap = document.getElementById("report-stats");
+    const wrap = document.getElementById("reports-wrap");
+    const d = reportData();
+    if (!d.list.length) {
+      statsWrap.innerHTML = "";
+      wrap.innerHTML = students.length
+        ? '<div class="empty"><h3>No students in this class</h3><p>Try "All classes" above.</p></div>'
+        : '<div class="empty"><h3>Nothing to report yet</h3><p>Add students to CLASS_LIST in index.html, then record attendance or homework.</p></div>';
+      return;
+    }
+    const ids = new Set(d.list.map(s => s.id));
+    const attInScope = attendance.filter(a => ids.has(a.studentId));
+    const daysSeen = new Set(attInScope.map(a => a.date));
+    const presentLike = attInScope.filter(a => a.status === "present" || a.status === "late").length;
+    const overallAttRate = attInScope.length ? Math.round((presentLike / attInScope.length) * 100) : null;
+    const hwDoneSum = d.rows.reduce((n, r) => n + r.hwDone, 0);
+    const hwTotalSum = d.rows.reduce((n, r) => n + r.hwTotal, 0);
+    const overallHwRate = hwTotalSum ? Math.round((hwDoneSum / hwTotalSum) * 100) : null;
+
+    statsWrap.innerHTML = `
+      <div class="stat"><div class="num">${daysSeen.size}</div><div class="lab">Days recorded</div></div>
+      <div class="stat"><div class="num">${d.scopeAssignments.length}</div><div class="lab">Assignments</div></div>
+      <div class="stat"><div class="num">${overallAttRate === null ? "—" : overallAttRate + "%"}</div><div class="lab">Overall attendance</div></div>
+      <div class="stat"><div class="num">${overallHwRate === null ? "—" : overallHwRate + "%"}</div><div class="lab">Overall homework turned in</div></div>
+    `;
+
+    const bar = (pct) => `<div class="field-row" style="gap:8px;"><div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div><span class="muted">${pct}%</span></div>`;
+    const rows = d.rows.map(r => `
+      <tr>
+        <td class="student-name">${esc(r.s.name)}</td>
+        <td>${r.attRate === null ? '<span class="muted">No records</span>' : bar(r.attRate)}</td>
+        <td class="muted">${r.total ? `${r.present} present · ${r.late} late · ${r.absent} absent · ${r.excused} excused` : "—"}</td>
+        <td>${r.hwRate === null ? '<span class="muted">No homework</span>' : bar(r.hwRate) + `<span class="muted" style="font-size:12px;">${r.hwDone} of ${r.hwTotal}</span>`}</td>
+      </tr>
+    `).join("");
+
+    wrap.innerHTML = `<table class="ledger"><thead><tr><th>Name</th><th>Attendance rate</th><th>Breakdown</th><th>Homework turned in</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  // ----- Send report -----
+  const teacherInput = document.getElementById("report-teacher");
+  const emailInput = document.getElementById("report-email");
+  (function loadPrefs() {
+    try {
+      const p = JSON.parse(localStorage.getItem(KEYS.prefs) || "{}");
+      teacherInput.value = p.teacher || "";
+      emailInput.value = p.email || "";
+    } catch (e) {}
+  })();
+  function savePrefs() { save(KEYS.prefs, { teacher: teacherInput.value, email: emailInput.value }); }
+  teacherInput.addEventListener("input", savePrefs);
+  emailInput.addEventListener("input", savePrefs);
+
+  function longDate() { return new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }); }
+
+  function buildReportText() {
+    const d = reportData();
+    const teacher = teacherInput.value.trim();
+    const L = [];
+    L.push("ATTENDANCE & HOMEWORK REPORT");
+    L.push("Class: " + d.scopeName);
+    if (teacher) L.push("Teacher: " + teacher);
+    L.push("Date: " + longDate());
+    L.push("");
+    L.push("STUDENTS");
+    d.rows.forEach(r => {
+      const att = r.attRate === null
+        ? "no attendance recorded"
+        : `${r.attRate}% attendance (${r.present} present, ${r.late} late, ${r.absent} absent, ${r.excused} excused)`;
+      const hw = r.hwRate === null ? "no homework assigned" : `homework ${r.hwDone}/${r.hwTotal} turned in`;
+      L.push(`- ${r.s.name}${filters.reports === "all" ? " (" + r.className + ")" : ""}: ${att}; ${hw}`);
+    });
+    L.push("");
+    L.push("HOMEWORK");
+    if (!d.scopeAssignments.length) L.push("No assignments yet.");
+    d.scopeAssignments.forEach(a => {
+      const roster = a.classId ? students.filter(s => s.classId === a.classId) : d.list;
+      const missing = roster.filter(s => !isDone(a.id, s.id));
+      const meta = [a.subject, classNameFor(a.classId), a.dueDate ? "due " + a.dueDate : null].filter(Boolean).join(", ");
+      let line = `- ${a.title}${meta ? " (" + meta + ")" : ""}: ${roster.length - missing.length}/${roster.length} turned in`;
+      if (missing.length) line += ". Not yet: " + missing.map(s => s.name).join(", ");
+      L.push(line);
+    });
+    return L.join("\n");
+  }
+
+  function csvCell(v) {
+    v = String(v == null ? "" : v);
+    return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  function needStudents() {
+    if (!reportData().list.length) { toast("Nothing to report yet."); return true; }
+    return false;
+  }
+
+  document.getElementById("report-copy-btn").addEventListener("click", () => {
+    if (needStudents()) return;
+    copyText(buildReportText()).then(() => toast("Report copied. Paste it into a message."));
+  });
+
+  document.getElementById("report-email-btn").addEventListener("click", () => {
+    if (needStudents()) return;
+    const d = reportData();
+    const to = emailInput.value.trim();
+    const subject = "Attendance & homework report - " + d.scopeName + " - " + longDate();
+    let text = buildReportText();
+    let body = text;
+    if (encodeURIComponent(body).length > 1800) {
+      copyText(text);
+      body = "(The full report is copied. Paste it here.)";
+      toast("Report is long, so it was copied. Paste it into the email.");
+    }
+    window.location.href = "mailto:" + to + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  });
+
+  document.getElementById("report-csv-btn").addEventListener("click", () => {
+    if (needStudents()) return;
+    const d = reportData();
+    const head = ["Class", "Student", "Days present", "Days late", "Days absent", "Days excused", "Attendance %", "Homework turned in", "Homework assigned", "Homework %"];
+    const lines = [head.map(csvCell).join(",")];
+    d.rows.forEach(r => {
+      lines.push([
+        r.className, r.s.name, r.present, r.late, r.absent, r.excused,
+        r.attRate === null ? "" : r.attRate, r.hwDone, r.hwTotal, r.hwRate === null ? "" : r.hwRate,
+      ].map(csvCell).join(","));
+    });
+    const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "report-" + d.scopeName.replace(/[^\w\-]+/g, "_") + "-" + todayStr() + ".csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("CSV downloaded.");
+  });
+
+  document.getElementById("report-print-btn").addEventListener("click", () => {
+    if (needStudents()) return;
+    const d = reportData();
+    const teacher = teacherInput.value.trim();
+    document.getElementById("print-meta").innerHTML =
+      "<strong>Attendance &amp; homework report</strong><br>Class: " + esc(d.scopeName) +
+      (teacher ? "<br>Teacher: " + esc(teacher) : "") + "<br>Date: " + esc(longDate());
+    window.print();
+  });
+
+  // ---------- Boot ----------
+  renderClasses();
+  renderAllClassChips();
+  renderStudents();
+  renderAttendance();
+  renderAssignList();
+  renderHomeworkBody();
+})();
+</script>
+</body>
+</html>
